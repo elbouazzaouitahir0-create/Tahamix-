@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<title>Tahamix</title>
+<style>
+:root{--bg:#101014;--panel:#1b1b22;--muted:#a7a7b3;--accent:#ff3158;--line:#30303a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer}
+.app{max-width:520px;margin:auto;min-height:100vh;background:#111116;padding-bottom:76px}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #25252d;background:#111116;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:900;background:linear-gradient(100deg,#ff3158,#ff8a43);-webkit-background-clip:text;background-clip:text;color:transparent}
+.header-btn,.secondary{border:1px solid var(--line);background:#24242d;color:#fff;border-radius:12px;padding:9px 13px}
+.tabs{display:flex;gap:18px}.tabs button{background:none;border:0;color:var(--muted);font-weight:700;padding:8px 0}.tabs button.active{color:#fff;border-bottom:2px solid var(--accent)}
+.feed{height:calc(100dvh - 134px);min-height:500px;overflow-y:auto;scroll-snap-type:y mandatory}
+.video-card{height:100%;min-height:500px;position:relative;scroll-snap-align:start;overflow:hidden;background:#272735;display:flex;align-items:center;justify-content:center}
+.video-card video{width:100%;height:100%;object-fit:contain;background:#09090d}
+.placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px;background:radial-gradient(circle at 25% 20%,#73344d,transparent 35%),radial-gradient(circle at 80% 70%,#294c69,transparent 40%),linear-gradient(145deg,#282638,#11121d)}
+.placeholder p{color:#ddd;max-width:270px;line-height:1.7}
+.video-overlay{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#000b,transparent 38%,#0003)}
+.video-info{position:absolute;bottom:24px;right:16px;left:82px;z-index:2}
+.video-info p{margin:7px 0 0;font-size:14px;line-height:1.5}
+.actions{position:absolute;left:13px;bottom:32px;display:flex;flex-direction:column;gap:18px;z-index:3;align-items:center}
+.action-wrap{text-align:center;font-size:11px}.action{border:0;background:#0007;color:#fff;border-radius:50%;width:48px;height:48px;font-size:23px}.action.liked{color:#ff3158}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);height:76px;background:#17171e;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:8;padding-bottom:env(safe-area-inset-bottom)}
+.nav{border:0;background:none;color:#aaa;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}.nav span{font-size:22px}.nav.active{color:#fff}.nav.add span{background:linear-gradient(100deg,#ff3158,#ff8a43);color:white;border-radius:12px;padding:2px 14px;font-size:25px}
+.page{padding:18px;display:none}.page.active{display:block}
+.field{width:100%;background:#24242d;color:#fff;border:1px solid var(--line);padding:12px;border-radius:10px;margin:7px 0 14px}
+.primary{border:0;border-radius:12px;background:linear-gradient(100deg,#ff3158,#ff8a43);color:#fff;font-weight:800;padding:12px 18px;width:100%}
+.auth{padding:28px 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.auth .primary{margin:5px 0}.hint{font-size:12px;color:var(--muted);line-height:1.7}.status{font-size:13px;color:#ffc2cc;line-height:1.6;overflow-wrap:anywhere}
+.profile{text-align:center;padding:22px 0}.avatar{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;margin:auto;background:linear-gradient(135deg,#ff3158,#ff9743);font-size:34px;font-weight:900}
+.stats{display:flex;justify-content:center;gap:35px;margin:20px 0}.stats b{display:block;font-size:19px}.stats small{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:35px 15px;line-height:1.8}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:20}.modal.show{display:flex}
+.sheet{width:min(520px,100%);background:#1b1b22;border-radius:20px 20px 0 0;padding:20px 18px 30px;max-height:88vh;overflow:auto}
+.close{float:left;background:#30303a;border:0;color:white;border-radius:50%;width:32px;height:32px}
+#fileInput{display:none}
+.hidden{display:none!important}
+@media(min-width:700px){body{background:#08080b}.app{box-shadow:0 0 40px #0008}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">Tahamix</div>
+ <div class="tabs"><button class="active" id="forYou">لك</button><button id="following">الأحدث</button></div>
+ <button class="header-btn" id="searchBtn">⌕</button>
+</header>
+
+<div id="authPage" class="auth">
+ <div class="card">
+  <h2 id="authTitle">مرحبا بك في Tahamix</h2>
+  <p class="hint">سجل الدخول أو أنشئ حساباً جديداً.</p>
+  <input class="field" id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+  <input class="field" id="password" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
+  <button class="primary" id="loginBtn">تسجيل الدخول</button>
+  <button class="secondary" style="width:100%;margin-top:8px" id="registerBtn">إنشاء حساب جديد</button>
+  <p id="authStatus" class="status" aria-live="polite"></p>
+ </div>
+</div>
+
+<main id="feedPage" class="feed hidden">
+ <section class="video-card">
+  <div class="placeholder"><div style="font-size:58px">▶</div><strong>مرحبا بك في Tahamix</strong><p>شاهد الفيديوهات القصيرة أو انشر أول فيديو من هاتفك بالضغط على زر +.</p></div>
+ </section>
+</main>
+
+<section id="profilePage" class="page">
+ <div class="profile">
+  <div class="avatar" id="avatar">T</div>
+  <h2 id="profileName">مستخدم Tahamix</h2>
+  <p class="hint" id="profileEmail"></p>
+  <div class="stats"><div><b id="postCount">0</b><small>فيديو</small></div><div><b id="likeCount">0</b><small>إعجاب</small></div></div>
+  <button class="secondary" id="editProfile">تعديل الاسم</button>
+  <button class="secondary" id="logoutBtn" style="margin-right:6px">تسجيل الخروج</button>
+ </div>
+ <h3>فيديوهاتي</h3><div id="myVideos" class="empty">لا توجد فيديوهات بعد.</div>
+</section>
+
+<section id="searchPage" class="page">
+ <h2>البحث</h2><input class="field" id="searchInput" placeholder="ابحث في وصف الفيديو أو اسم الناشر">
+ <div id="searchResults" class="empty">اكتب كلمة للبحث.</div>
+</section>
+
+<nav id="bottomNav" class="bottom hidden">
+ <button class="nav active" data-page="feed"><span>⌂</span>الرئيسية</button>
+ <button class="nav" data-page="search"><span>⌕</span>بحث</button>
+ <button class="nav add" id="addBtn"><span>＋</span>نشر</button>
+ <button class="nav" data-page="profile"><span>♙</span>حسابي</button>
+</nav>
+<input type="file" id="fileInput" accept="video/mp4,video/webm,video/quicktime,video/*">
+
+<div class="modal" id="uploadModal"><div class="sheet">
+ <button class="close" data-close="uploadModal">×</button><h2>نشر فيديو جديد</h2>
+ <label>وصف الفيديو</label><textarea class="field" id="videoTitle" rows="3" maxlength="300" placeholder="اكتب وصفاً مناسباً للفيديو"></textarea>
+ <p class="hint">اختر فيديو تملكه أو لديك إذن بنشره. لا تنشر معلوماتك الشخصية أو محتوى أشخاص آخرين دون موافقتهم.</p>
+ <button class="primary" id="chooseVideo">اختيار فيديو من الهاتف</button><p id="uploadStatus" class="status"></p>
+</div></div>
+
+<div class="modal" id="editModal"><div class="sheet">
+ <button class="close" data-close="editModal">×</button><h2>تعديل الاسم</h2>
+ <input class="field" id="nameInput" maxlength="30" placeholder="اسم العرض">
+ <button class="primary" id="saveName">حفظ</button>
+</div></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBixfBPAJHK6TYAKwfl1tZ4lVeV9vImhxw",
+ authDomain: "tahamix-23494.firebaseapp.com",
+ projectId: "tahamix-23494",
+ storageBucket: "tahamix-23494.firebasestorage.app",
+ messagingSenderId: "440469753171",
+ appId: "1:440469753171:web:4193902d3a2e0f9052e5a6",
+ measurementId: "G-G17N8NBZTS"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+const $ = id => document.getElementById(id);
+let user = null, profile = {name:"مستخدم Tahamix"}, videos = [], currentPage = "feed";
+
+function message(id, text){ $(id).textContent = text; }
+function showModal(id){ $(id).classList.add("show"); }
+function hideModal(id){ $(id).classList.remove("show"); }
+function safeText(value){ return String(value ?? ""); }
+
+$("registerBtn").addEventListener("click", async()=>{
+ const email=$("email").value.trim(), password=$("password").value;
+ if(!email || password.length<6){message("authStatus","أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.");return;}
+ try{
+  const cred=await createUserWithEmailAndPassword(auth,email,password);
+  await setDoc(doc(db,"users",cred.user.uid),{name:email.split("@")[0].slice(0,30),email:email,createdAt:serverTimestamp()});
+  message("authStatus","تم إنشاء الحساب بنجاح.");
+ }catch(e){message("authStatus",friendlyError(e));}
+});
+$("loginBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password){message("authStatus","أدخل البريد الإلكتروني وكلمة المرور.");return;}
+ try{await signInWithEmailAndPassword(auth,email,password);}
+ catch(e){message("authStatus",friendlyError(e));}
+});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+function friendlyError(e){
+ const code=e?.code||"";
+ if(code.includes("auth/email-already-in-use"))return "هذا البريد مستعمل من قبل. جرّب تسجيل الدخول.";
+ if(code.includes("auth/invalid-credential")||code.includes("auth/wrong-password"))return "البريد أو كلمة المرور غير صحيحة.";
+ if(code.includes("auth/weak-password"))return "كلمة المرور ضعيفة. استعمل 6 أحرف على الأقل.";
+ if(code.includes("auth/network-request-failed"))return "تحقق من اتصال الإنترنت.";
+ if(code.includes("permission-denied"))return "صلاحيات Firebase غير مضبوطة بعد. خاصنا نراجع Rules.";
+ return e?.message||"وقع خطأ غير متوقع.";
+}
+
+onAuthStateChanged(auth,async u=>{
+ user=u;
+ $("authPage").classList.toggle("hidden",!!u);
+ $("feedPage").classList.toggle("hidden",!u);
+ $("bottomNav").classList.toggle("hidden",!u);
+ if(!u){$("profilePage").classList.remove("active");$("searchPage").classList.remove("active");return;}
+ try{
+  await loadProfile();
+  await loadVideos();
+  setPage("feed");
+ }catch(e){alert("تعذر تحميل البيانات: "+friendlyError(e));}
+});
+
+async function loadProfile(){
+ const r=doc(db,"users",user.uid), snap=await getDoc(r);
+ if(!snap.exists()){
+  profile={name:user.email?.split("@")[0]||"مستخدم Tahamix"};
+  await setDoc(r,{name:profile.name,email:user.email||"",createdAt:serverTimestamp()},{merge:true});
+ }else profile=snap.data();
+ if(!profile.name)profile.name="مستخدم Tahamix";
+ $("profileName").textContent=profile.name;
+ $("profileEmail").textContent=user.email||"";
+ $("avatar").textContent=profile.name.charAt(0)||"T";
+}
+async function loadVideos(){
+ message("feedPage","");
+ const q=query(collection(db,"videos"),orderBy("createdAt","desc"),limit(50));
+ const snap=await getDocs(q);
+ videos=snap.docs.map(d=>({id:d.id,...d.data()}));
+ renderVideos();
+}
+function setPage(page){
+ currentPage=page;
+ $("feedPage").style.display=page==="feed"?"block":"none";
+ $("profilePage").classList.toggle("active",page==="profile");
+ $("searchPage").classList.toggle("active",page==="search");
+ document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="profile")renderProfile();
+}
+document.querySelectorAll(".nav[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+$("searchBtn").addEventListener("click",()=>setPage("search"));
+$("forYou").addEventListener("click",()=>{ $("forYou").classList.add("active");$("following").classList.remove("active");setPage("feed"); });
+$("following").addEventListener("click",()=>{ $("following").classList.add("active");$("forYou").classList.remove("active");setPage("feed"); });
+$("addBtn").addEventListener("click",()=>showModal("uploadModal"));
+$("chooseVideo").addEventListener("click",()=>$("fileInput").click());
+
+$("fileInput").addEventListener("change",async e=>{
+ const file=e.target.files?.[0]; if(!file)return;
+ if(!file.type.startsWith("video/")){message("uploadStatus","اختار ملف فيديو فقط.");return;}
+ if(file.size>50*1024*1024){message("uploadStatus","حجم الفيديو كبير. الحد الأقصى في هذه النسخة 50MB.");e.target.value="";return;}
+ const title=$("videoTitle").value.trim();
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80);
+ const path=`videos/${user.uid}/${Date.now()}_${safeName}`;
+ message("uploadStatus","جاري رفع الفيديو... 0%");
+ $("chooseVideo").disabled=true;
+ try{
+  const task=uploadBytesResumable(ref(storage,path),file,{contentType:file.type});
+  const url=await new Promise((resolve,reject)=>{
+   task.on("state_changed",s=>{
+    const pct=Math.round((s.bytesTransferred/s.totalBytes)*100);
+    message("uploadStatus",`جاري رفع الفيديو... ${pct}%`);
+   },reject,async()=>resolve(await getDownloadURL(task.snapshot.ref)));
+  });
+  await addDoc(collection(db,"videos"),{
+   uid:user.uid,author:profile.name||"مستخدم",title:title.slice(0,300),
+   videoUrl:url,storagePath:path,likes:0,createdAt:serverTimestamp()
+  });
+  $("videoTitle").value="";$("fileInput").value="";
+  hideModal("uploadModal");message("uploadStatus","");
+  await loadVideos();setPage("feed");
+ }catch(err){message("uploadStatus",friendlyError(err));}
+ finally{$("chooseVideo").disabled=false;}
+});
+
+function renderVideos(){
+ $("feedPage").querySelectorAll(".user-video").forEach(n=>n.remove());
+ if(!videos.length)return;
+ videos.forEach(v=>{
+  const card=document.createElement("section");card.className="video-card user-video";
+  const video=document.createElement("video");video.src=v.videoUrl;video.controls=true;video.playsInline=true;video.preload="metadata";
+  const overlay=document.createElement("div");overlay.className="video-overlay";
+  const info=document.createElement("div");info.className="video-info";
+  const author=document.createElement("strong");author.textContent="@"+safeText(v.author||"مستخدم");
+  const desc=document.createElement("p");desc.textContent=safeText(v.title);
+  info.append(author,desc);
+  const actions=document.createElement("div");actions.className="actions";
+  const wrap=document.createElement("div");wrap.className="action-wrap";
+  const like=document.createElement("button");like.className="action";like.textContent="♡";
+  const count=document.createElement("small");count.textContent=String(v.likes||0);
+  like.addEventListener("click",async()=>{
+   like.disabled=true;
+   try{await updateDoc(doc(db,"videos",v.id),{likes:increment(1)});v.likes=(v.likes||0)+1;count.textContent=String(v.likes);}
+   catch(e){alert(friendlyError(e));}
+   finally{like.disabled=false;}
+  });
+  wrap.append(like,count);actions.append(wrap);
+  card.append(video,overlay,info,actions);$("feedPage").append(card);
+ });
+}
+function renderProfile(){
+ $("postCount").textContent=videos.filter(v=>v.uid===user.uid).length;
+ $("likeCount").textContent=videos.filter(v=>v.uid===user.uid).reduce((n,v)=>n+(v.likes||0),0);
+ const mine=videos.filter(v=>v.uid===user.uid), box=$("myVideos");box.innerHTML="";
+ if(!mine.length){box.className="empty";box.textContent="لا توجد فيديوهات بعد.";return;}
+ box.className="";
+ mine.forEach(v=>{const d=document.createElement("div");d.className="card";d.textContent=(v.title||"فيديو بدون وصف")+" · "+(v.likes||0)+" إعجاب";box.append(d);});
+}
+$("editProfile").addEventListener("click",()=>{$("nameInput").value=profile.name||"";showModal("editModal");});
+$("saveName").addEventListener("click",async()=>{
+ const name=$("nameInput").value.trim().slice(0,30);
+ if(!name){alert("اكتب اسماً أولاً.");return;}
+ try{await updateDoc(doc(db,"users",user.uid),{name});profile.name=name;$("profileName").textContent=name;$("avatar").textContent=name.charAt(0);hideModal("editModal");}
+ catch(e){alert(friendlyError(e));}
+});
+$("searchInput").addEventListener("input",()=>{
+ const q=$("searchInput").value.trim().toLowerCase(),box=$("searchResults");box.innerHTML="";
+ if(!q){box.className="empty";box.textContent="اكتب كلمة للبحث.";return;}
+ const found=videos.filter(v=>(safeText(v.title)+" "+safeText(v.author)).toLowerCase().includes(q));
+ if(!found.length){box.className="empty";box.textContent="لا توجد نتائج.";return;}
+ box.className="";
+ found.forEach(v=>{const d=document.createElement("div");d.className="card";d.textContent=(v.author||"مستخدم")+" — "+(v.title||"فيديو");box.append(d);});
+});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>hideModal(b.dataset.close)));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show");}));
+</script>
+</body>
+</html>
